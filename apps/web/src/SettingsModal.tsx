@@ -6,6 +6,15 @@ import DataHelpSection from "./DataHelp";
 
 const SLOTS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
 
+const SETTINGS_SECTIONS: Array<{ id: string; label: string; desktop?: boolean }> = [
+  { id: "provider", label: "Provider & models" },
+  { id: "generation", label: "Generation" },
+  { id: "prompts", label: "Prompt studio" },
+  { id: "appearance", label: "Theme & editor" },
+  { id: "local", label: "Local models", desktop: true },
+  { id: "help", label: "Where is my data?" },
+];
+
 export default function SettingsModal({
   settings,
   docs,
@@ -45,6 +54,7 @@ export default function SettingsModal({
   const [aliases, setAliases] = useState<Record<string, string>>(() =>
     Object.fromEntries(docs.filter((d) => d.kind === "document").map((d) => [d.id, (d.loreAliases ?? []).join(", ")])),
   );
+  const [section, setSection] = useState("provider");
 
   const setSlot = (slot: string, patch: Partial<PromptEntry>) => {
     setLibrary((prev) => {
@@ -74,7 +84,23 @@ export default function SettingsModal({
   }
 
   return (
-    <Modal title="Settings" onClose={onClose}>
+    <Modal title="Settings" onClose={onClose} wide>
+      <div className="settings-layout">
+        <nav className="settings-nav">
+          {SETTINGS_SECTIONS.filter((s) => !s.desktop || isTauri()).map((s) => (
+            <button
+              type="button"
+              key={s.id}
+              className={"settings-nav-item" + (section === s.id ? " active" : "")}
+              onClick={() => setSection(s.id)}
+            >
+              {s.label}
+            </button>
+          ))}
+        </nav>
+        <div className="settings-main">
+          {section === "provider" && (
+            <>
       <label>
         Provider
         <select value={provider} onChange={(e) => setProvider(e.target.value as ProviderKind)}>
@@ -194,6 +220,10 @@ export default function SettingsModal({
           + Add curated list
         </button>
       </fieldset>
+            </>
+          )}
+          {section === "local" && (
+            <>
       {isTauri() && (
         <fieldset className="library">
           <legend>Local model server (desktop)</legend>
@@ -225,6 +255,10 @@ export default function SettingsModal({
           {serverMsg && <p className="muted small">{serverMsg}</p>}
         </fieldset>
       )}
+            </>
+          )}
+          {section === "generation" && (
+            <>
       <label>
         Temperature{" "}
         <input
@@ -252,6 +286,10 @@ export default function SettingsModal({
         System prompt
         <textarea value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)} rows={3} />
       </label>
+            </>
+          )}
+          {section === "appearance" && (
+            <>
       <label>
         Theme
         <select value={theme} onChange={(e) => setTheme(e.target.value as ThemeName)}>
@@ -269,6 +307,10 @@ export default function SettingsModal({
           <option value="dyslexic">OpenDyslexic</option>
         </select>
       </label>
+            </>
+          )}
+          {section === "prompts" && (
+            <>
       <label className="row-check">
         <input type="checkbox" checked={autoLorebook} onChange={(e) => setAutoLorebook(e.target.checked)} />
         Auto-include lorebook sheets when their names/aliases appear in the active document
@@ -326,7 +368,12 @@ export default function SettingsModal({
         })}
       </fieldset>
       <DataHelpSection />
-      <div className="panel-row">
+            </>
+          )}
+          {section === "help" && (
+            <DataHelpSection />
+          )}
+          <div className="settings-footer">
         <button
           onClick={() => {
             onSave({
@@ -361,6 +408,8 @@ export default function SettingsModal({
           Save
         </button>
         <button onClick={onClose}>Cancel</button>
+          </div>
+        </div>
       </div>
     </Modal>
   );
